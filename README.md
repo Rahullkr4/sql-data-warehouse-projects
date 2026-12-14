@@ -1,185 +1,85 @@
+# 🗄️ Enterprise Sales Data Warehouse
 
-## 📊 Enterprise Sales Data Warehouse
+![SQL Server](https://img.shields.io/badge/SQL%20Server-Data%20Warehouse-CC2927?style=for-the-badge)
+![T-SQL](https://img.shields.io/badge/T--SQL-ETL%20and%20Modeling-316192?style=for-the-badge)
+![Architecture](https://img.shields.io/badge/Architecture-Bronze%20%2F%20Silver%20%2F%20Gold-8A6516?style=for-the-badge)
+![MIT](https://img.shields.io/badge/License-MIT-2E8540?style=for-the-badge)
 
-This project demonstrates the end-to-end lifecycle of building a modern data warehouse and running advanced analytics on business data using **SQL Server (T-SQL)**. From ingesting raw datasets to designing a star schema and generating deep analytical insights — the project walks through real-world BI processes step by step.
+**A SQL Server portfolio project that turns raw CRM and ERP files into a sales star schema.**
 
-### 🎯 Why this project?
+## 📌 Project Overview
 
-In today’s data-driven world, organizations rely on clean and structured data to make decisions. This project simulates a realistic data pipeline to:
+Customer, product, and sales records arrive in six CSV files. This project loads those files into SQL Server, standardizes and validates the data in SQL, and exposes reporting views for sales analysis. The model supports questions such as which categories drive revenue and how sales change month to month.
 
-- design a layered architecture using the Medallion approach (bronze, silver, gold)
-- implement ETL pipelines to process CRM (Customer Relationship Management) and ERP (Enterprise Resource Planning) data
-- run exploratory and advanced SQL analysis for insights
+## 🏗️ System Architecture
 
-### 🌐 Real-world context
+![Warehouse architecture showing CRM and ERP sources flowing through Bronze, Silver, and Gold](docs/Data%20Architecture.jpg)
 
-A mid-sized company is trying to merge data from sales and customer systems to analyze:
+| Layer | What it does |
+| --- | --- |
+| **Bronze** | Loads the six source CSVs into staging tables using `BULK INSERT`. |
+| **Silver** | Deduplicates customer records, standardizes descriptive fields and dates, and applies sales data quality rules. |
+| **Gold** | Publishes `gold.fact_sales`, `gold.dim_customers`, and `gold.dim_products` as views for reporting. |
 
-- sales performance over time  
-- customer behavior and segmentation  
-- product-level revenue and profitability  
-- key KPIs like recency, quantity sold, and AOV  
+[Data flow diagram](docs/Data%20Flow%20Diagram.jpg) · [Sales star schema](docs/sales%20data%20mart.jpg) · [Data catalog](docs/Data%20Catalog.md)
 
-This project delivers those insights using SQL-powered data engineering and analytics.
+## ✨ Key Features
 
----
+- **Stored procedures for ETL:** Separate Bronze and Silver loads make the stages easy to inspect.
+- **Dimensional model:** The sales fact view links to customer and product dimensions through surrogate keys.
+- **Data quality checks:** The test scripts include checks for null or duplicate customer IDs, invalid dates, sales amounts that don’t match quantity × unit price, and dimension key integrity.
 
+## 🔎 SQL Demo: Monthly Sales
 
-## 🏗️ Data Architecture
+Once the Gold views are available, this read-only query rolls sales up by month:
 
-![Data Architecture](docs/Data%20Architecture.jpg)
-
-1. **Bronze Layer**: Stores raw data as-is from the source systems. Data is ingested from CSV files into SQL Server Database.
-2. **Silver Layer**: This layer includes data cleansing, standardization, and normalization processes to prepare data for analysis.
-3. **Gold Layer**: Houses business-ready data modeled into a star schema required for reporting and analytics.
----
-
-## 🧭 Project Overview
-
-This project demonstrates a complete data warehousing and analytics pipeline using SQL Server. It focuses on transforming raw sales and customer data into clean, structured datasets that support deep business analysis.
-
-The process includes:
-
-- Designing a layered data warehouse using the Medallion Architecture (bronze, silver, gold)
-- Implementing ETL pipelines to extract, clean, and load data from multiple source systems
-- Building a star schema with fact and dimension tables for optimized analytical queries
-- Running exploratory and advanced SQL analysis to extract meaningful insights from the gold layer.
-
----
-
-## 📋 Project Requirements
-
-This project is split into two key domains — building the data warehouse (data engineering) and performing analysis (data analytics). Each component plays a role in transforming raw data into reliable business insights.
-
----
-
-#### 1. 🏗️ Data Engineering — Building the Data Warehouse
-
-**Objective:**  
-Design and implement a modern data warehouse using SQL Server that integrates and transforms data from multiple business systems to support decision-making.
-
-**Key Deliverables:**
-
-- **Source Data Ingestion:**  
-  - Load raw data from two business systems (ERP and CRM), both provided as CSV files.
-  - Maintain the raw format in the bronze layer without transformation for auditability.
-
-- **Data Quality & Cleansing:**  
-  - Detect and handle missing values, inconsistent formats, and duplicates.
-  - Standardize field values (e.g., country codes, date formats, product categories).
-
-- **Data Transformation (Silver Layer):**  
-  - Normalize and join related datasets (e.g., customer data from CRM + transaction data from ERP).
-  - Ensure referential integrity between keys across tables.
-
-- **Star Schema Modeling (Gold Layer):**  
-  - Design and create fact and dimension tables.
-  - Implement surrogate keys, date dimensions, and type consistency for fast querying.
-  - Focus on a sales-centric star schema: `fact_sales` + related dimensions (`dim_customers`, `dim_products`, etc.)
-
-- **Scope Consideration:**  
-  - Work with the latest snapshot of data.
-  - No requirement for historization or slowly changing dimensions in this project.
-
-- **Documentation:**  
-  - Prepare entity-relationship diagrams and flowcharts to explain the pipeline clearly.
-  - Maintain a data catalog to define the structure and semantics of all tables and fields.
-
----
-## 📁 Repository Structure
-
-```text
-data-warehouse-project/
-
-│
-├── datasets/                          # Raw datasets used for the project (ERP and CRM data)
-│
-├── docs/                              # Project documentation and architecture diagrams
-│   ├── Data_Architecture.drawio       # Medallion architecture (Bronze, Silver, Gold)
-│   ├── Data_Architecture.drawio.png
-│   ├── Data Flow Diagram.drawio       # Full ETL/data movement pipeline
-│   ├── Data Flow Diagram.drawio.png
-│   ├── Integration Model.drawio       # How ERP & CRM data are merged and structured
-│   ├── Integration Model.drawio.png
-│   ├── Star Schema (Data Mart).drawio # Final analytical data model for reporting
-│   ├── Data Catalog.md                # Describes tables, fields, types, and business meanings
-│   └── Naming Convention.md           # Consistent naming standards across tables and files
-│
-├── scripts/                           # SQL scripts for ETL and data modeling
-│   ├── bronze/                        # Load raw ERP & CRM data into staging tables
-│   ├── silver/                        # Clean, normalize, and join datasets for unified structure
-│   └── gold/                          # Build final fact and dimension tables (star schema)
-│
-├── tests/                             # Data quality checks (nulls, duplicates, referential integrity)
-│
-├── Analytics-script/                  # SQL scripts for business analysis and insights
-│   │
-│   ├── 1. EDA-analysis/
-│   │   ├── 0_Dimensions & Measures    # Quick scan of key fields like sales amount
-│   │   ├── 1_Dimensions Exploration   # Explore countries, product hierarchy, etc.
-│   │   ├── 2_Database Exploration     # Explore schema metadata (tables, columns)
-│   │   ├── 3_Date Exploration         # Sales timeline and customer age range
-│   │   ├── 4_Measures Exploration     # Total sales, quantity, orders, price, customers
-│   │   ├── 5_Magnitude Analysis       # Breakdown by category, country, gender, etc.
-│   │   └── 6_Ranking Analysis         # Top/bottom products and customers by revenue
-│   │
-│   └── 2. Advanced-analysis/
-│       ├── 1_Change_over_time_analysis # Track sales, customers, and quantity over time
-│       ├── 2_Cumulative_Analysis       # Running totals and moving averages
-│       ├── 3_Performance_Analysis      # YoY performance and comparison to product average
-│       ├── 4_Part_to_Whole_Analysis    # % contribution of each category to total sales
-│       ├── 5_Data_Segmentation         # Segments customers (VIP/Regular/New)
-│       ├── 6_Customer_Report           # Final view with detailed customer-level KPIs
-│       └── 7_Product_Report            # Final view with detailed product-level KPIs
-│
-├── README.md                          # Project overview, architecture, and instructions
-└── LICENSE                            # License information (MIT)
+```sql
+SELECT
+    DATEFROMPARTS(YEAR(order_date), MONTH(order_date), 1) AS sales_month,
+    COUNT(DISTINCT order_number) AS orders,
+    SUM(quantity) AS units_sold,
+    SUM(sales_amount) AS sales_revenue
+FROM gold.fact_sales
+WHERE order_date IS NOT NULL
+GROUP BY DATEFROMPARTS(YEAR(order_date), MONTH(order_date), 1)
+ORDER BY sales_month;
 ```
 
-## ⚙️ Tech Stack
+## 🛠️ Tech Stack
 
-This project is built entirely on SQL-based technologies and leverages industry-standard practices in data warehousing and analytics.
+| Tool | Role |
+| --- | --- |
+| **SQL Server** | Database, schema, loads, and reporting views |
+| **T-SQL** | Stored procedures, transformations, and checks |
+| **CSV** | CRM and ERP source extracts |
+| **draw.io** | Architecture, data flow, and dimensional model diagrams |
 
-#### Core Tools & Platforms
+## ⚙️ Run Locally
 
-- **SQL Server (SSMS):**
-  - Used to create and manage the entire data warehouse.
-  - Handles raw data ingestion, transformation pipelines, schema modeling, and analytical queries.
+Use a **disposable SQL Server instance** and SSMS or another SQL client. The [database initialization script](scripts/int_database.sql) **drops and recreates `DataWarehouse` if it already exists**. Do not run it against a database you need to keep.
 
-- **T-SQL (Transact-SQL):**
-  - The primary language for data manipulation, transformation logic, and analytical computation.
-  - Used for writing all ETL scripts and advanced analysis queries.
+1. Copy the six CSVs from [`datasets/`](datasets/) to a folder readable by the SQL Server service. The Bronze loader expects `/var/opt/mssql/data/` by default; adjust its paths for your environment.
+2. Initialize the database with [`scripts/int_database.sql`](scripts/int_database.sql). Run the [Bronze DDL](scripts/bronze/ddl_bronze.sql) and [Bronze procedure script](scripts/bronze/proc_load_bronze.sql), then execute `EXEC bronze.load_bronze;`.
+3. Run the [Silver DDL](scripts/Silver/ddl.silver.sql) and [Silver procedure script](scripts/Silver/proc_load_silver.sql), then execute `EXEC silver.load_silver;`.
+4. Create the three reporting views with [`scripts/Gold/ddl.gold.sql`](scripts/Gold/ddl.gold.sql). Try the monthly sales query above.
 
-- **CSV Files (ERP and CRM):**
-  - Flat files that serve as source systems for the warehouse.
-  - Contain structured sales, customer, and product data.
+**Validation note:** Run individual complete checks from [`tests/`](tests/) when exploring the project. The last statement in each quality-check file is incomplete on this branch, so don’t execute either file as a single batch.
 
-- **draw.io (Diagrams):**
-  - Used to design data flow diagrams, architecture blueprints, and entity-relationship models.
-  - Helps document and visualize the data pipeline.
+## 📂 Project Structure
 
-- **Markdown / GitHub:**
-  - All documentation is written in Markdown for easy viewing.
-  - Repository is organized with clear folder structures and script segregation.
+```text
+sql-data-warehouse-projects/
+├── datasets/       # Raw CRM and ERP CSV files
+├── docs/           # Architecture, sales model, and data catalog
+├── scripts/
+│   ├── bronze/     # Staging tables and CSV ingestion
+│   ├── Silver/     # Cleaned tables and transformation procedure
+│   ├── Gold/       # Sales fact and dimension views
+│   └── int_database.sql
+├── tests/          # SQL data quality checks
+└── LICENSE         # MIT license
+```
 
-#### Optional Tools (Not included in this project but compatible):
+## 👨‍💻 Project Attribution
 
-- **Power BI / Tableau / Excel:**  
-  - The gold layer is designed to plug into any BI tool for dashboards and reports.
-  - Dimensional modeling ensures compatibility with self-service analytics platforms.
-
----
-
-## 📜 License
-
-This project is licensed under the [MIT License](LICENSE). You are free to use, modify, and share this project with proper attribution.
-
----
-
-## 🌟 About
-
-Hi there! I'm **Rahul Kumar**, an aspiring **Data Analyst and Data Engineer** with a passion for transforming raw data into meaningful insights. I enjoy working with **SQL, Python, Power BI, and Excel** to build data-driven solutions and solve real-world business problems.
-
-This project reflects my commitment to continuous learning and applying industry best practices in data engineering and analytics. I'm currently focused on building portfolio projects and preparing for opportunities in the data domain.
-
----
+Portfolio project by **[Rahul Kumar Lohra](https://github.com/Rahullkr4)**. See the [MIT license](LICENSE).
