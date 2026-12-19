@@ -1,0 +1,17 @@
+SELECT
+(SELECT COUNT(*) FROM bronze.crm_cust_info)=18494 crm_customers_match,
+(SELECT COUNT(*) FROM bronze.crm_prd_info)=397 crm_products_match,
+(SELECT COUNT(*) FROM bronze.crm_sales_details)=60398 crm_sales_match,
+(SELECT COUNT(*) FROM bronze.erp_cust_az12)=18484 erp_profiles_match,
+(SELECT COUNT(*) FROM bronze.erp_loc_a101)=18484 erp_locations_match,
+(SELECT COUNT(*) FROM bronze.erp_px_cat_g1v2)=37 erp_categories_match,
+(SELECT COUNT(*) FROM gold.dim_customers) customers,
+(SELECT COUNT(*)-COUNT(DISTINCT customer_id) FROM gold.dim_customers) dup_c,
+(SELECT COUNT(*) FROM gold.dim_products) products,
+(SELECT COUNT(*)-COUNT(DISTINCT product_number) FROM gold.dim_products) dup_p,
+(SELECT COUNTIF(prd_end_dt<prd_start_dt OR prd_cost<0) FROM silver.crm_prd_info) bad_products,
+COUNT(*) sales_rows,COUNTIF(customer_key IS NULL OR product_key IS NULL) unmatched,
+COUNTIF(sales_amount IS NULL OR price IS NULL OR quantity IS NULL OR sales_amount!=price*quantity OR price<=0 OR quantity<=0) bad_amount,
+COUNTIF(order_date>shipping_date OR order_date>due_date) reversed_dates,
+COUNTIF(order_date IS NULL OR due_date IS NULL OR shipping_date IS NULL) missing_dates,
+SUM(sales_amount) total FROM gold.fact_sales;
