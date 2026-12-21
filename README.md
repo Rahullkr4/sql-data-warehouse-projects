@@ -4,9 +4,10 @@
 ![T-SQL](https://img.shields.io/badge/T--SQL-ETL%20and%20Modeling-316192?style=for-the-badge)
 ![Architecture](https://img.shields.io/badge/Architecture-Bronze%20%2F%20Silver%20%2F%20Gold-8A6516?style=for-the-badge)
 ![BigQuery](https://img.shields.io/badge/Google%20Cloud-BigQuery-4285F4?style=for-the-badge)
+![Airflow](https://img.shields.io/badge/Apache%20Airflow-Orchestration-017CEE?style=for-the-badge)
 ![MIT](https://img.shields.io/badge/License-MIT-2E8540?style=for-the-badge)
 
-**An end-to-end sales data warehouse, originally built with SQL Server and later extended to Google Cloud Platform (BigQuery).**
+**An end-to-end sales data warehouse, originally built with SQL Server, extended to Google Cloud BigQuery, and orchestrated locally with Apache Airflow.**
 
 ## Project evolution
 
@@ -145,7 +146,7 @@ The fact grain is one sales line. Several lines can belong to an order, so order
 
 ### Inspect the pipeline in BigQuery
 
-With an existing deployment, select the warehouse project and run [pipeline.sql](bigquery/pipeline.sql) in BigQuery Studio. The read-only query returns stage counts and reconciles Gold orders, units and revenue. It shows the current warehouse state. The load runs manually.
+With an existing deployment, select the warehouse project and run [pipeline.sql](bigquery/pipeline.sql) in BigQuery Studio. The read-only query returns stage counts and reconciles Gold orders, units and revenue. It shows the current warehouse state. The original manual load remains available; see Phase 3 for the later Airflow orchestration.
 
 ![BigQuery pipeline results showing six source files, 116,284 Silver records and Gold outputs](https://github.com/user-attachments/assets/e2c2dafc-efa3-4555-a155-9ff4cee67e13)
 
@@ -186,6 +187,32 @@ The reference run used source revision [9e649d5](https://github.com/Rahullkr4/sq
 The raw order dates contained 17 zeros and two short values, `32154` and `5489`. Silver converts these to NULL. The affected lines contribute **4,992** to overall revenue. Dated revenue is **29,351,258**. Assigning those lines to a month would distort the trend.
 
 The Sandbox deployment is rebuildable from the files in this repository. The dashboard snapshot must be refreshed separately when the source files change.
+
+## Phase 3 — Apache Airflow orchestration
+
+The BigQuery warehouse was extended with a locally hosted Apache Airflow 3.4.1 DAG (`enterprise_sales`) to orchestrate the refresh as four dependent tasks. The existing GoogleSQL warehouse and manual refresh remain available as alternatives.
+
+```mermaid
+flowchart LR
+    B["Bronze: prepare sources"] --> S["Silver: clean and standardize"] --> G["Gold: publish"] --> Q["Data quality checks"]
+```
+
+| Task | Responsibility | Verified status | Successful attempt duration |
+| --- | --- | --- | ---: |
+| `bronze_prepare_sources` | Prepare the source data | Success | 1m 4s |
+| `silver_clean_and_standardize` | Clean and standardize | Success | 19.7s |
+| `gold_publish` | Publish the reporting layer | Success | 22.4s |
+| `quality_checks` | Validate the warehouse | Success | 23.1s |
+
+**Verified execution — 22 December 2026 (IST):** The manual DAG run completed successfully with all four tasks passing. The elapsed run time was 32m 49s, including troubleshooting and automatic retries; the successful task durations above are not the full elapsed run time.
+
+The DAG uses Airflow's TaskFlow API, sequential task dependencies, a configured schedule, disabled catchup, bounded concurrency, two retries, a three-minute retry delay, and a 20-minute task execution timeout.
+
+### Operational troubleshooting
+
+During testing, Airflow's worker could not locate the DAG because its configured DAG folder differed from the project directory. The DAG folder mapping was corrected, allowing the worker to retry Gold and complete the downstream quality checks without rerunning the already successful Bronze and Silver tasks. This demonstrated task-level recovery and monitoring through the Airflow UI.
+
+**Deployment note:** This is a documented local Airflow execution, not a hosted Airflow service. The Airflow-specific local runner and configuration are not included in this documentation update. The existing [BigQuery scripts and manual runner](bigquery/) remain reproducible from the repository.
 
 ## 👨‍💻 Project Attribution
 
